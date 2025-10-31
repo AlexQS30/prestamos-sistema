@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Préstamos - Soles</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --info: #4895ef;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f5f7fb;
+            color: #333;
+        }
+        
+        .sidebar {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            height: 100vh;
+            position: fixed;
+            transition: all 0.3s;
+            box-shadow: 3px 0 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 12px 20px;
+            margin: 5px 0;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: white;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar .nav-link i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-header {
+            background-color: white;
+            border-bottom: 1px solid #eee;
+            font-weight: 600;
+            padding: 15px 20px;
+            border-radius: 12px 12px 0 0 !important;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stat-card i {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+        
+        .stat-card h3 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            color: #6c757d;
+            margin-bottom: 0;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            border-color: var(--primary);
+        }
+        
+        .btn-primary:hover {
+            background-color: var(--secondary);
+            border-color: var(--secondary);
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .badge-pending {
+            background-color: var(--warning);
+        }
+        
+        .badge-paid {
+            background-color: var(--success);
+        }
+        
+        .badge-overdue {
+            background-color: var(--danger);
+        }
+        
+        .page-title {
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--dark);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid #e1e5eb;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+            border-color: var(--primary);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .toggle-sidebar {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1000;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 12px;
+            font-size: 1.2rem;
+        }
+        
+        .currency-symbol {
+            font-weight: 600;
+            color: #28a745;
+        }
+        
+        .payment-schedule {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .payment-item {
+            border-left: 4px solid #e9ecef;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .payment-item.paid {
+            border-left-color: #28a745;
+            background-color: rgba(40, 167, 69, 0.05);
+        }
+        
+        .payment-item.pending {
+            border-left-color: #ffc107;
+        }
+        
+        .payment-item.overdue {
+            border-left-color: #dc3545;
+            background-color: rgba(220, 53, 69, 0.05);
+        }
+        
+        .payment-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+                overflow: hidden;
+            }
+            
+            .sidebar .nav-link span {
+                display: none;
+            }
+            
+            .sidebar .nav-link i {
+                margin-right: 0;
+                font-size: 1.2rem;
+            }
+            
+            .sidebar.expanded {
+                width: 250px;
+            }
+            
+            .sidebar.expanded .nav-link span {
+                display: inline;
+            }
+            
+            .main-content {
+                margin-left: 70px;
+            }
+            
+            .sidebar.expanded + .main-content {
+                margin-left: 250px;
+            }
+            
+            .toggle-sidebar {
+                display: block;
+            }
+            
+            .payment-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Botón para alternar sidebar en móviles -->
+    <button class="toggle-sidebar" id="toggleSidebar">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <div class="sidebar p-3" id="sidebar">
+        <div class="d-flex flex-column align-items-center mb-4">
+            <h4 class="text-white mb-0">Préstamos Rápidos</h4>
+            <small class="text-white-50">Sistema de Gestión</small>
+        </div>
+        
+        <ul class="nav flex-column">
+            <li class="nav-item">
+                <a class="nav-link active" href="#" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-section="clients">
+                    <i class="fas fa-users"></i>
+                    <span>Clientes</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-section="loans">
+                    <i class="fas fa-hand-holding-usd"></i>
+                    <span>Préstamos</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-section="payments">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>Pagos</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#" data-section="reports">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reportes</span>
+                </a>
+            </li>
+            <li class="nav-item mt-4">
+                <a class="nav-link" href="#" data-section="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>Configuración</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section fade-in">
+            <h2 class="page-title">Dashboard</h2>
+            
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <i class="fas fa-hand-holding-usd text-primary"></i>
+                        <h3 id="total-loans">S/ 0</h3>
+                        <p>Total Prestado</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <i class="fas fa-money-bill-wave text-success"></i>
+                        <h3 id="total-collected">S/ 0</h3>
+                        <p>Total Recaudado</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <i class="fas fa-users text-info"></i>
+                        <h3 id="total-clients">0</h3>
+                        <p>Clientes Activos</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                        <h3 id="pending-payments">0</h3>
+                        <p>Pagos Pendientes</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Resumen de Préstamos</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="loansChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Préstamos por Estado</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Próximos Pagos</h5>
+                            <a href="#" class="btn btn-sm btn-primary">Ver Todos</a>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Cliente</th>
+                                            <th>Préstamo</th>
+                                            <th>Fecha de Pago</th>
+                                            <th>Monto Esperado</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="upcoming-payments">
+                                        <!-- Los próximos pagos se cargarán aquí -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Clients Section -->
+        <section id="clients" class="content-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="page-title mb-0">Gestión de Clientes</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addClientModal">
+                    <i class="fas fa-plus me-2"></i>Agregar Cliente
+                </button>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Lista de Clientes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Teléfono</th>
+                                    <th>Email</th>
+                                    <th>Préstamos Activos</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-table">
+                                <!-- Los clientes se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loans Section -->
+        <section id="loans" class="content-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="page-title mb-0">Gestión de Préstamos</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addLoanModal">
+                    <i class="fas fa-plus me-2"></i>Nuevo Préstamo
+                </button>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Préstamos Activos</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Cliente</th>
+                                            <th>Monto</th>
+                                            <th>Interés</th>
+                                            <th>Cuota Semanal</th>
+                                            <th>Semanas</th>
+                                            <th>Pagado</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="loans-table">
+                                        <!-- Los préstamos se cargarán aquí -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Detalles del Préstamo</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="loan-details">
+                                <p class="text-center text-muted">Selecciona un préstamo para ver los detalles</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Payments Section -->
+        <section id="payments" class="content-section d-none">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="page-title mb-0">Registro de Pagos</h2>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#registerPaymentModal">
+                    <i class="fas fa-plus me-2"></i>Registrar Pago
+                </button>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Historial de Pagos</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Préstamo</th>
+                                    <th>Fecha Pago</th>
+                                    <th>Monto</th>
+                                    <th>Método</th>
+                                    <th>Notas</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-table">
+                                <!-- Los pagos se cargarán aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reports Section -->
+        <section id="reports" class="content-section d-none">
+            <h2 class="page-title">Reportes y Estadísticas</h2>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Ingresos Mensuales</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="incomeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Distribución de Préstamos</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="distributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Reporte Detallado</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label for="report-type" class="form-label">Tipo de Reporte</label>
+                                    <select class="form-select" id="report-type">
+                                        <option value="weekly">Semanal</option>
+                                        <option value="monthly">Mensual</option>
+                                        <option value="yearly">Anual</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="start-date" class="form-label">Fecha Inicio</label>
+                                    <input type="date" class="form-control" id="start-date">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="end-date" class="form-label">Fecha Fin</label>
+                                    <input type="date" class="form-control" id="end-date">
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" id="generate-report">
+                                <i class="fas fa-download me-2"></i>Generar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section id="settings" class="content-section d-none">
+            <h2 class="page-title">Configuración</h2>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Configuración de Intereses</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="interest-10" class="form-label">Interés Mensual 10%</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">Semanal:</span>
+                                    <input type="text" class="form-control" id="interest-10" value="2.41%" readonly>
+                                    <span class="input-group-text">Aprox.</span>
+                                </div>
+                                <small class="form-text text-muted">Tasa de interés semanal aproximada para 10% mensual</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="interest-20" class="form-label">Interés Mensual 20%</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">Semanal:</span>
+                                    <input type="text" class="form-control" id="interest-20" value="4.66%" readonly>
+                                    <span class="input-group-text">Aprox.</span>
+                                </div>
+                                <small class="form-text text-muted">Tasa de interés semanal aproximada para 20% mensual</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Configuración General</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="company-name" class="form-label">Nombre de la Empresa</label>
+                                <input type="text" class="form-control" id="company-name" value="Préstamos Rápidos">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="currency" class="form-label">Moneda</label>
+                                <select class="form-select" id="currency">
+                                    <option value="PEN" selected>Soles Peruanos (PEN)</option>
+                                    <option value="USD">Dólar Estadounidense (USD)</option>
+                                    <option value="EUR">Euro (EUR)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="payment-reminder" class="form-label">Recordatorio de Pago (días antes)</label>
+                                <input type="number" class="form-control" id="payment-reminder" value="2" min="1" max="7">
+                            </div>
+                            
+                            <button class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Guardar Configuración
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Client Modal -->
+    <div class="modal fade" id="addClientModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Agregar Nuevo Cliente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="client-form">
+                        <div class="mb-3">
+                            <label for="client-name" class="form-label">Nombre Completo</label>
+                            <input type="text" class="form-control" id="client-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="client-phone" class="form-label">Teléfono</label>
+                            <input type="tel" class="form-control" id="client-phone" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="client-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="client-email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="client-address" class="form-label">Dirección</label>
+                            <textarea class="form-control" id="client-address" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="save-client">Guardar Cliente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Loan Modal -->
+    <div class="modal fade" id="addLoanModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Préstamo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="loan-form">
+                        <div class="mb-3">
+                            <label for="loan-client" class="form-label">Cliente</label>
+                            <select class="form-select" id="loan-client" required>
+                                <option value="">Seleccionar Cliente</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loan-amount" class="form-label">Monto del Préstamo</label>
+                            <div class="input-group">
+                                <span class="input-group-text">S/</span>
+                                <input type="number" class="form-control" id="loan-amount" required min="100" step="50">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loan-interest" class="form-label">Tasa de Interés Mensual</label>
+                            <select class="form-select" id="loan-interest" required>
+                                <option value="10">10%</option>
+                                <option value="20">20%</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loan-term" class="form-label">Plazo (semanas)</label>
+                            <input type="number" class="form-control" id="loan-term" required min="4" max="52" value="4">
+                        </div>
+                        <div class="mb-3">
+                            <label for="loan-start" class="form-label">Fecha de Inicio</label>
+                            <input type="date" class="form-control" id="loan-start" required>
+                        </div>
+                        <div class="alert alert-info">
+                            <h6>Resumen del Préstamo:</h6>
+                            <p id="loan-summary">Complete los datos para ver el resumen</p>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="save-loan">Guardar Préstamo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Payment Modal -->
+    <div class="modal fade" id="registerPaymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Registrar Pago</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="payment-form">
+                        <div class="mb-3">
+                            <label for="payment-loan" class="form-label">Seleccionar Préstamo</label>
+                            <select class="form-select" id="payment-loan" required>
+                                <option value="">Seleccionar Préstamo</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-date" class="form-label">Fecha de Pago</label>
+                            <input type="date" class="form-control" id="payment-date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-amount" class="form-label">Monto Pagado</label>
+                            <div class="input-group">
+                                <span class="input-group-text">S/</span>
+                                <input type="number" class="form-control" id="payment-amount" required min="1" step="0.01">
+                            </div>
+                            <div class="form-text">
+                                Monto esperado: <span id="expected-amount" class="fw-bold">S/ 0</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-method" class="form-label">Método de Pago</label>
+                            <select class="form-select" id="payment-method" required>
+                                <option value="Efectivo">Efectivo</option>
+                                <option value="Transferencia">Transferencia</option>
+                                <option value="Yape">Yape</option>
+                                <option value="Plin">Plin</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="payment-notes" class="form-label">Notas (opcional)</label>
+                            <textarea class="form-control" id="payment-notes" rows="2" placeholder="Ej: Pago de la semana 2, adelanto, etc."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="save-payment">Registrar Pago</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        // Datos de ejemplo para la demostración
+        const sampleData = {
+            clients: [
+                { id: 1, name: "Juan Pérez", phone: "555-1234", email: "juan@example.com", loans: 2, status: "Activo" },
+                { id: 2, name: "María García", phone: "555-5678", email: "maria@example.com", loans: 1, status: "Activo" },
+                { id: 3, name: "Carlos López", phone: "555-9012", email: "carlos@example.com", loans: 0, status: "Inactivo" }
+            ],
+            loans: [
+                { 
+                    id: 1, 
+                    clientId: 1,
+                    client: "Juan Pérez", 
+                    amount: 5000, 
+                    interest: 10, 
+                    weeklyPayment: 1310, 
+                    term: 4,
+                    startDate: "2023-05-01", 
+                    status: "Activo",
+                    paidAmount: 2620,
+                    paymentSchedule: [
+                        { week: 1, dueDate: "2023-05-08", amount: 1310, status: "Pagado" },
+                        { week: 2, dueDate: "2023-05-15", amount: 1310, status: "Pagado" },
+                        { week: 3, dueDate: "2023-05-22", amount: 1310, status: "Pendiente" },
+                        { week: 4, dueDate: "2023-05-29", amount: 1310, status: "Pendiente" }
+                    ]
+                },
+                { 
+                    id: 2, 
+                    clientId: 1,
+                    client: "Juan Pérez", 
+                    amount: 3000, 
+                    interest: 20, 
+                    weeklyPayment: 860, 
+                    term: 4,
+                    startDate: "2023-05-15", 
+                    status: "Activo",
+                    paidAmount: 860,
+                    paymentSchedule: [
+                        { week: 1, dueDate: "2023-05-22", amount: 860, status: "Pagado" },
+                        { week: 2, dueDate: "2023-05-29", amount: 860, status: "Pendiente" },
+                        { week: 3, dueDate: "2023-06-05", amount: 860, status: "Pendiente" },
+                        { week: 4, dueDate: "2023-06-12", amount: 860, status: "Pendiente" }
+                    ]
+                },
+                { 
+                    id: 3, 
+                    clientId: 2,
+                    client: "María García", 
+                    amount: 7000, 
+                    interest: 10, 
+                    weeklyPayment: 1834, 
+                    term: 4,
+                    startDate: "2023-05-10", 
+                    status: "Activo",
+                    paidAmount: 1834,
+                    paymentSchedule: [
+                        { week: 1, dueDate: "2023-05-17", amount: 1834, status: "Pagado" },
+                        { week: 2, dueDate: "2023-05-24", amount: 1834, status: "Pendiente" },
+                        { week: 3, dueDate: "2023-05-31", amount: 1834, status: "Pendiente" },
+                        { week: 4, dueDate: "2023-06-07", amount: 1834, status: "Pendiente" }
+                    ]
+                }
+            ],
+            payments: [
+                { id: 1, client: "Juan Pérez", loanId: 1, date: "2023-05-08", amount: 1310, method: "Efectivo", notes: "Pago semana 1" },
+                { id: 2, client: "María García", loanId: 3, date: "2023-05-17", amount: 1834, method: "Transferencia", notes: "Pago semana 1" },
+                { id: 3, client: "Juan Pérez", loanId: 2, date: "2023-05-22", amount: 860, method: "Efectivo", notes: "Pago semana 1" },
+                { id: 4, client: "Juan Pérez", loanId: 1, date: "2023-05-15", amount: 1310, method: "Yape", notes: "Pago semana 2" }
+            ]
+        };
+
+        // Inicialización de la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configuración de navegación
+            setupNavigation();
+            
+            // Cargar datos de ejemplo
+            loadSampleData();
+            
+            // Inicializar gráficos
+            initializeCharts();
+            
+            // Configurar eventos de formularios
+            setupFormEvents();
+            
+            // Configurar botón de sidebar para móviles
+            document.getElementById('toggleSidebar').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('expanded');
+            });
+            
+            // Establecer fecha actual como valor predeterminado en formularios de fecha
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('loan-start').value = today;
+            document.getElementById('payment-date').value = today;
+            
+            // Calcular resumen de préstamo cuando cambien los valores
+            document.getElementById('loan-amount').addEventListener('input', calculateLoanSummary);
+            document.getElementById('loan-interest').addEventListener('change', calculateLoanSummary);
+            document.getElementById('loan-term').addEventListener('input', calculateLoanSummary);
+            
+            // Actualizar monto esperado cuando se seleccione un préstamo
+            document.getElementById('payment-loan').addEventListener('change', updateExpectedAmount);
+        });
+
+        // Configuración de navegación entre secciones
+        function setupNavigation() {
+            const navLinks = document.querySelectorAll('.sidebar .nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Remover clase active de todos los enlaces
+                    navLinks.forEach(nav => nav.classList.remove('active'));
+                    
+                    // Agregar clase active al enlace clickeado
+                    this.classList.add('active');
+                    
+                    // Ocultar todas las secciones
+                    contentSections.forEach(section => {
+                        section.classList.add('d-none');
+                        section.classList.remove('fade-in');
+                    });
+                    
+                    // Mostrar la sección correspondiente
+                    const targetSection = this.getAttribute('data-section');
+                    const sectionToShow = document.getElementById(targetSection);
+                    sectionToShow.classList.remove('d-none');
+                    setTimeout(() => {
+                        sectionToShow.classList.add('fade-in');
+                    }, 10);
+                    
+                    // En móviles, cerrar el sidebar después de seleccionar una opción
+                    if (window.innerWidth <= 768) {
+                        document.getElementById('sidebar').classList.remove('expanded');
+                    }
+                });
+            });
+        }
+
+        // Cargar datos de ejemplo en las tablas
+        function loadSampleData() {
+            // Cargar clientes
+            const clientsTable = document.getElementById('clients-table');
+            sampleData.clients.forEach(client => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${client.id}</td>
+                    <td>${client.name}</td>
+                    <td>${client.phone}</td>
+                    <td>${client.email}</td>
+                    <td>${client.loans}</td>
+                    <td><span class="badge bg-success">${client.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                clientsTable.appendChild(row);
+            });
+            
+            // Cargar préstamos
+            const loansTable = document.getElementById('loans-table');
+            sampleData.loans.forEach(loan => {
+                const progress = (loan.paidAmount / (loan.weeklyPayment * loan.term)) * 100;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${loan.id}</td>
+                    <td>${loan.client}</td>
+                    <td><span class="currency-symbol">S/</span> ${loan.amount.toLocaleString()}</td>
+                    <td>${loan.interest}%</td>
+                    <td><span class="currency-symbol">S/</span> ${loan.weeklyPayment.toLocaleString()}</td>
+                    <td>${loan.term}</td>
+                    <td>
+                        <span class="currency-symbol">S/</span> ${loan.paidAmount.toLocaleString()} 
+                        <small class="text-muted">(${Math.round(progress)}%)</small>
+                    </td>
+                    <td><span class="badge bg-success">${loan.status}</span></td>
+                    <td>
+                        <div class="payment-actions">
+                            <button class="btn btn-sm btn-outline-primary view-loan" data-id="${loan.id}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-success register-payment-btn" data-loan="${loan.id}">
+                                <i class="fas fa-money-bill"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-info">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                loansTable.appendChild(row);
+            });
+            
+            // Agregar eventos para ver detalles del préstamo
+            document.querySelectorAll('.view-loan').forEach(button => {
+                button.addEventListener('click', function() {
+                    const loanId = parseInt(this.getAttribute('data-id'));
+                    showLoanDetails(loanId);
+                });
+            });
+            
+            // Agregar eventos para registrar pagos desde la tabla
+            document.querySelectorAll('.register-payment-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const loanId = parseInt(this.getAttribute('data-loan'));
+                    
+                    // Llenar el formulario de pago automáticamente
+                    document.getElementById('payment-loan').value = loanId;
+                    updateExpectedAmount();
+                    
+                    // Abrir el modal de pago
+                    const paymentModal = new bootstrap.Modal(document.getElementById('registerPaymentModal'));
+                    paymentModal.show();
+                });
+            });
+            
+            // Cargar pagos
+            const paymentsTable = document.getElementById('payments-table');
+            sampleData.payments.forEach(payment => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${payment.id}</td>
+                    <td>${payment.client}</td>
+                    <td>Préstamo #${payment.loanId}</td>
+                    <td>${formatDate(payment.date)}</td>
+                    <td><span class="currency-symbol">S/</span> ${payment.amount.toLocaleString()}</td>
+                    <td>${payment.method}</td>
+                    <td>${payment.notes || '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                paymentsTable.appendChild(row);
+            });
+            
+            // Actualizar estadísticas del dashboard
+            updateDashboardStats();
+            
+            // Cargar clientes en el formulario de préstamos
+            const loanClientSelect = document.getElementById('loan-client');
+            sampleData.clients.forEach(client => {
+                const option = document.createElement('option');
+                option.value = client.id;
+                option.textContent = client.name;
+                loanClientSelect.appendChild(option);
+            });
+            
+            // Cargar préstamos en el formulario de pagos
+            const paymentLoanSelect = document.getElementById('payment-loan');
+            sampleData.loans.forEach(loan => {
+                const option = document.createElement('option');
+                option.value = loan.id;
+                option.textContent = `${loan.client} - Préstamo #${loan.id} (S/ ${loan.weeklyPayment.toLocaleString()}/semana)`;
+                paymentLoanSelect.appendChild(option);
+            });
+        }
+
+        // Mostrar detalles del préstamo
+        function showLoanDetails(loanId) {
+            const loan = sampleData.loans.find(l => l.id === loanId);
+            if (!loan) return;
+            
+            const totalPaid = loan.paymentSchedule
+                .filter(p => p.status === 'Pagado')
+                .reduce((sum, p) => sum + p.amount, 0);
+                
+            const pendingPayments = loan.paymentSchedule.filter(p => p.status === 'Pendiente');
+            
+            const loanDetails = document.getElementById('loan-details');
+            let html = `
+                <h6>Préstamo #${loan.id}</h6>
+                <p><strong>Cliente:</strong> ${loan.client}</p>
+                <p><strong>Monto:</strong> <span class="currency-symbol">S/</span> ${loan.amount.toLocaleString()}</p>
+                <p><strong>Interés:</strong> ${loan.interest}% mensual</p>
+                <p><strong>Cuota Semanal:</strong> <span class="currency-symbol">S/</span> ${loan.weeklyPayment.toLocaleString()}</p>
+                <p><strong>Plazo:</strong> ${loan.term} semanas</p>
+                <p><strong>Total Pagado:</strong> <span class="currency-symbol">S/</span> ${totalPaid.toLocaleString()}</p>
+                <p><strong>Saldo Pendiente:</strong> <span class="currency-symbol">S/</span> ${(loan.weeklyPayment * loan.term - totalPaid).toLocaleString()}</p>
+                <hr>
+                <h6>Calendario de Pagos</h6>
+                <div class="payment-schedule">
+            `;
+            
+            loan.paymentSchedule.forEach(payment => {
+                let statusClass = '';
+                if (payment.status === 'Pagado') statusClass = 'paid';
+                else if (payment.status === 'Pendiente') statusClass = 'pending';
+                else if (payment.status === 'Vencido') statusClass = 'overdue';
+                
+                html += `
+                    <div class="payment-item ${statusClass}">
+                        <div class="d-flex justify-content-between">
+                            <strong>Semana ${payment.week}</strong>
+                            <span class="badge ${getStatusBadgeClass(payment.status)}">${payment.status}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <small>Vence: ${formatDate(payment.dueDate)}</small>
+                            <span><span class="currency-symbol">S/</span> ${payment.amount.toLocaleString()}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            loanDetails.innerHTML = html;
+        }
+
+        // Obtener clase CSS para el badge de estado
+        function getStatusBadgeClass(status) {
+            switch(status) {
+                case 'Pagado': return 'bg-success';
+                case 'Pendiente': return 'bg-warning';
+                case 'Vencido': return 'bg-danger';
+                default: return 'bg-secondary';
+            }
+        }
+
+        // Actualizar estadísticas del dashboard
+        function updateDashboardStats() {
+            // Calcular total prestado
+            const totalLoans = sampleData.loans.reduce((sum, loan) => sum + loan.amount, 0);
+            document.getElementById('total-loans').textContent = `S/ ${totalLoans.toLocaleString()}`;
+            
+            // Calcular total recaudado
+            const totalCollected = sampleData.payments.reduce((sum, payment) => sum + payment.amount, 0);
+            document.getElementById('total-collected').textContent = `S/ ${totalCollected.toLocaleString()}`;
+            
+            // Calcular clientes activos
+            const activeClients = sampleData.clients.filter(client => client.status === 'Activo').length;
+            document.getElementById('total-clients').textContent = activeClients;
+            
+            // Calcular pagos pendientes
+            let pendingPayments = 0;
+            sampleData.loans.forEach(loan => {
+                loan.paymentSchedule.forEach(payment => {
+                    if (payment.status === 'Pendiente') pendingPayments++;
+                });
+            });
+            document.getElementById('pending-payments').textContent = pendingPayments;
+            
+            // Cargar próximos pagos
+            loadUpcomingPayments();
+        }
+
+        // Cargar próximos pagos en el dashboard
+        function loadUpcomingPayments() {
+            const upcomingPayments = document.getElementById('upcoming-payments');
+            upcomingPayments.innerHTML = '';
+            
+            // Recolectar todos los pagos pendientes
+            let allPendingPayments = [];
+            sampleData.loans.forEach(loan => {
+                loan.paymentSchedule.forEach(payment => {
+                    if (payment.status === 'Pendiente') {
+                        allPendingPayments.push({
+                            client: loan.client,
+                            loanId: loan.id,
+                            week: payment.week,
+                            date: payment.dueDate,
+                            amount: payment.amount,
+                            status: payment.status
+                        });
+                    }
+                });
+            });
+            
+            // Ordenar por fecha de vencimiento
+            allPendingPayments.sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            // Mostrar los próximos 5 pagos
+            allPendingPayments.slice(0, 5).forEach(payment => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${payment.client}</td>
+                    <td>Préstamo #${payment.loanId} - Semana ${payment.week}</td>
+                    <td>${formatDate(payment.date)}</td>
+                    <td><span class="currency-symbol">S/</span> ${payment.amount.toLocaleString()}</td>
+                    <td><span class="badge badge-pending">${payment.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-success register-payment" 
+                                data-loan="${payment.loanId}">
+                            <i class="fas fa-money-bill me-1"></i>Registrar Pago
+                        </button>
+                    </td>
+                `;
+                upcomingPayments.appendChild(row);
+            });
+            
+            // Agregar eventos a los botones de registrar pago
+            document.querySelectorAll('.register-payment').forEach(button => {
+                button.addEventListener('click', function() {
+                    const loanId = parseInt(this.getAttribute('data-loan'));
+                    
+                    // Llenar el formulario de pago automáticamente
+                    document.getElementById('payment-loan').value = loanId;
+                    updateExpectedAmount();
+                    
+                    // Abrir el modal de pago
+                    const paymentModal = new bootstrap.Modal(document.getElementById('registerPaymentModal'));
+                    paymentModal.show();
+                });
+            });
+        }
+
+        // Calcular resumen del préstamo
+        function calculateLoanSummary() {
+            const amount = parseFloat(document.getElementById('loan-amount').value) || 0;
+            const interest = parseFloat(document.getElementById('loan-interest').value) || 0;
+            const term = parseInt(document.getElementById('loan-term').value) || 0;
+            
+            if (amount > 0 && term > 0) {
+                // Calcular interés semanal aproximado
+                const weeklyInterestRate = Math.pow(1 + interest/100, 1/4.33) - 1;
+                const weeklyPayment = amount * weeklyInterestRate / (1 - Math.pow(1 + weeklyInterestRate, -term));
+                
+                const totalPayment = weeklyPayment * term;
+                const totalInterest = totalPayment - amount;
+                
+                document.getElementById('loan-summary').innerHTML = `
+                    <strong>Cuota Semanal:</strong> S/ ${Math.round(weeklyPayment).toLocaleString()}<br>
+                    <strong>Total a Pagar:</strong> S/ ${Math.round(totalPayment).toLocaleString()}<br>
+                    <strong>Interés Total:</strong> S/ ${Math.round(totalInterest).toLocaleString()}
+                `;
+            } else {
+                document.getElementById('loan-summary').textContent = 'Complete los datos para ver el resumen';
+            }
+        }
+
+        // Actualizar monto esperado en el formulario de pago
+        function updateExpectedAmount() {
+            const loanId = parseInt(document.getElementById('payment-loan').value);
+            const expectedAmountSpan = document.getElementById('expected-amount');
+            
+            if (!loanId) {
+                expectedAmountSpan.textContent = 'S/ 0';
+                return;
+            }
+            
+            const loan = sampleData.loans.find(l => l.id === loanId);
+            if (loan) {
+                expectedAmountSpan.textContent = `S/ ${loan.weeklyPayment.toLocaleString()}`;
+            } else {
+                expectedAmountSpan.textContent = 'S/ 0';
+            }
+        }
+
+        // Inicializar gráficos
+        function initializeCharts() {
+            // Gráfico de resumen de préstamos
+            const loansCtx = document.getElementById('loansChart').getContext('2d');
+            new Chart(loansCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Préstamos Otorgados',
+                        data: [12000, 19000, 15000, 25000, 22000, 30000],
+                        borderColor: '#4361ee',
+                        backgroundColor: 'rgba(67, 97, 238, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de estado de préstamos
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Activos', 'Pagados', 'Atrasados'],
+                    datasets: [{
+                        data: [70, 25, 5],
+                        backgroundColor: [
+                            '#4361ee',
+                            '#4cc9f0',
+                            '#f72585'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de ingresos mensuales
+            const incomeCtx = document.getElementById('incomeChart').getContext('2d');
+            new Chart(incomeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Ingresos',
+                        data: [5200, 8100, 7200, 9800, 10500, 12000],
+                        backgroundColor: '#4cc9f0'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de distribución de préstamos
+            const distributionCtx = document.getElementById('distributionChart').getContext('2d');
+            new Chart(distributionCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['S/ 1,000 - S/ 5,000', 'S/ 5,001 - S/ 10,000', 'S/ 10,001 - S/ 15,000', '+S/ 15,000'],
+                    datasets: [{
+                        data: [45, 30, 15, 10],
+                        backgroundColor: [
+                            '#4361ee',
+                            '#4cc9f0',
+                            '#3f37c9',
+                            '#4895ef'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Configurar eventos de formularios
+        function setupFormEvents() {
+            // Guardar cliente
+            document.getElementById('save-client').addEventListener('click', function() {
+                // Aquí iría la lógica para guardar el cliente
+                alert('Cliente guardado correctamente');
+                document.getElementById('addClientModal').querySelector('.btn-close').click();
+                document.getElementById('client-form').reset();
+            });
+            
+            // Guardar préstamo
+            document.getElementById('save-loan').addEventListener('click', function() {
+                // Aquí iría la lógica para guardar el préstamo
+                alert('Préstamo guardado correctamente');
+                document.getElementById('addLoanModal').querySelector('.btn-close').click();
+                document.getElementById('loan-form').reset();
+                
+                // Restablecer fecha actual
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('loan-start').value = today;
+            });
+            
+            // Registrar pago
+            document.getElementById('save-payment').addEventListener('click', function() {
+                const loanId = parseInt(document.getElementById('payment-loan').value);
+                const date = document.getElementById('payment-date').value;
+                const amount = parseFloat(document.getElementById('payment-amount').value);
+                const method = document.getElementById('payment-method').value;
+                const notes = document.getElementById('payment-notes').value;
+                
+                if (!loanId || !date || !amount || !method) {
+                    alert('Por favor complete todos los campos obligatorios');
+                    return;
+                }
+                
+                if (amount <= 0) {
+                    alert('El monto debe ser mayor a cero');
+                    return;
+                }
+                
+                // Aquí iría la lógica para guardar el pago
+                alert(`Pago de S/ ${amount.toLocaleString()} registrado correctamente`);
+                document.getElementById('registerPaymentModal').querySelector('.btn-close').click();
+                document.getElementById('payment-form').reset();
+                
+                // Restablecer fecha actual
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('payment-date').value = today;
+                
+                // Actualizar la interfaz
+                updateDashboardStats();
+            });
+            
+            // Generar reporte
+            document.getElementById('generate-report').addEventListener('click', function() {
+                alert('Reporte generado correctamente');
+            });
+        }
+
+        // Función auxiliar para formatear fechas
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'short', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('es-ES', options);
+        }
+    </script>
+</body>
+</html>
